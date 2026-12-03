@@ -124,3 +124,12 @@ TAVILY_API_KEY has been added as a Vercel Preview sensitive environment variable
 - The common approval action records menu history, updates the shared plan, and advances to pantry inventory; grocery list construction is unchanged.
 - Published-recipe searches and AI creation require a signed-in household; stored recipe recommendations are available without API usage.
 - Test: five initial cards display, source selection fills the same cards, per-slot swaps preserve other cards, discarding a draft restores the existing approved menu, approval advances to pantry and syncs, and the page contains no second menu section.
+
+## Safeway cart preparation (development milestone)
+The **Shopping list** step now contains **Prepare Safeway cart**. It uses the consolidated list of needed ingredients, calculates selected practical package suggestions for recognizable products, and marks uncertain matches for human review. Every row supports excluding the item, editing the Safeway search phrase, and editing estimated purchase count.
+
+**Important architectural boundary:** The connected Safeway ChatGPT plugin is not a public credential/API available to the Vercel web app. The website DOES NOT search Safeway stock, load live product prices, or add items directly. Instead **Copy Safeway cart request** transfers a structured, approval-first request back into ChatGPT for the connected Safeway product-search and cart workflow. A JSON export is also available. Never claim a cart was populated until the user explicitly approves the matching products and the Safeway tool confirms the operation.
+
+Package suggestions are estimates, not live catalog matches: broth 32 fl oz cartons, eggs by the dozen, pasta 16 oz boxes, coconut milk 13.5 fl oz cans, milk half-gallons. Weighted goods and unusual quantities remain flagged. Purchases should be confirmed against actual catalog product size and price.
+
+Acceptance checks: cart preparation uses only Need items; Have/Need changes recompute candidates while retaining unrelated edits; editing quantity and search phrase changes the copied request; all checkout and additions require a subsequent approved Safeway action in ChatGPT. Vercel build runs cart-prep and recipe-scaling tests.
