@@ -4,10 +4,11 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "build": "npm run test:scaling && next build",
+    "build": "npm run test:scaling && npm run test:cart && next build",
     "start": "next start",
     "lint": "tsc --noEmit",
-    "test:scaling": "node scripts/test-recipe-scaling.cjs"
+    "test:scaling": "node scripts/test-recipe-scaling.cjs",
+    "test:cart": "node scripts/test-cart-prep.cjs"
   },
   "dependencies": {
     "next": "^15.5.0",
