@@ -171,7 +171,12 @@ export function consolidateGroceries(recipes:Recipe[]):GroceryItem[]{
    if(!row.warnings?.includes(warning))row.warnings?.push(warning);
   }
  }
- return [...map.values()].map(row=>({...row,quantity:combineQuantities(row.amounts)}))
+ return [...map.values()].map(row=>{
+  const kinds=new Set(row.amounts.map(x=>parseIngredientAmount(x)?.kind).filter(
+    x=>x&&x!=="unknown"));
+  if(kinds.size>1)row.warnings?.push("Incompatible measurement types; verify before purchasing.");
+  return {...row,quantity:combineQuantities(row.amounts)};
+ })
  .sort((a,b)=>sectionOrder.indexOf(a.section)-sectionOrder.indexOf(b.section)||a.name.localeCompare(b.name));
 }
 export function formatShoppingList(items:GroceryItem[]):string{
