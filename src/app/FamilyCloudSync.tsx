@@ -21,6 +21,7 @@ type PlanRow = { state: unknown; revision: number };
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 const client: SupabaseClient | null = url && key ? createClient(url, key) : null;
+export function getFamilySupabaseClient():SupabaseClient|null{return client;}
 export async function getFamilyAccessToken():Promise<string|null>{
   if(!client)return null;
   const {data}=await client.auth.getSession();
