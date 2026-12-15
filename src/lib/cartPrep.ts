@@ -5,14 +5,25 @@ export type CartCandidate={
   query:string; quantity:number; guidance:string; needsReview:boolean;
 };
 function amount(text:string):{n:number;unit:string}|null{
-  const normalized=text.trim().toLowerCase().replace(/½/g,"1/2").replace(/¼/g,"1/4").replace(/¾/g,"3/4");
-  const m=normalized.match(/^(\d+\s+\d+\/\d+|\d+\/\d+|\d+(?:\.\d+)?)(?:\s+([a-z]+))?/);
-  if(!m)return null;
-  const frac=(s:string)=>s.includes("/")?s.split("/").reduce((a,b,i)=>i?Number(a)/Number(b):Number(b),0):Number(s);
-  const parts=m[1].split(/\s+/);
-  const n=parts.reduce((a,b)=>a+frac(b),0);
-  if(!Number.isFinite(n)||n<=0)return null;
-  return {n,unit:m[2]??"count"};
+ const raw=text.trim().toLowerCase();
+ // Only parse a leading complete quantity, not misleading strings such as
+ // "¼ cup plus more" or "2 × 15 oz cans".
+ if(/\bplus\b|\bmore\b|\bto taste\b|×|\b(?:or|and)\s+\d/.test(raw))return null;
+ const glyphs:Record<string,number>={"¼":.25,"½":.5,"¾":.75,"⅓":1/3,"⅔":2/3,"⅛":.125,"⅜":.375};
+ const mixed=raw.match(/^(\d+)\s+(\d+)\/(\d+)(?=\s|$)/);
+ const unicode=raw.match(/^(\d+)?\s*([¼½¾⅓⅔⅛⅜])(?=\s|$)/);
+ const frac=raw.match(/^(\d+)\/(\d+)(?=\s|$)/);
+ const dec=raw.match(/^\d+(?:\.\d+)?(?=\s|$)/);
+ const m=mixed??unicode??frac??dec;
+ if(!m)return null;
+ const n=mixed?Number(mixed[1])+Number(mixed[2])/Number(mixed[3]):
+  unicode?Number(unicode[1]??0)+glyphs[unicode[2]]:
+  frac?Number(frac[1])/Number(frac[2]):Number(dec![0]);
+ if(!Number.isFinite(n)||n<=0)return null;
+ const tail=raw.slice(m[0].length).trim();
+ if(/^(?:-|–|—|to\b|or\b)/.test(tail))return null;
+ const token=tail.match(/^([a-z]+)\b/);
+ return {n,unit:token?.[1]??"count"};
 }
 const servingsPerCarton=4; // 32 fl oz carton / 8 fl oz per cup
 function count(n:number,units:number){return Math.max(1,Math.ceil((n-1e-9)/units));}
@@ -24,9 +35,11 @@ export function cartCandidate(item:GroceryItem):CartCandidate{
  const name=item.name.trim(), lower=name.toLowerCase();
  const quantity=item.quantity;
  const parsed=amount(quantity);
+ const issue=item.warnings?.join(" ")??"";
  const base:CartCandidate={key:item.key,name,required:quantity,section:item.section,
    usedIn:[...item.usedIn],query:name,quantity:1,
-   guidance:"Choose a product and package size at Safeway.",needsReview:true};
+   guidance:issue?issue+" Verify against the original recipe.":"Choose a product and package size at Safeway.",needsReview:true};
+ if(issue)return base;
  if(!parsed)return base;
  const {n,unit}=parsed;
  const cup=["cup","cups"].includes(unit);
