@@ -66,7 +66,8 @@ export default function SafewayCartPrep({items,onCopy,householdId}:{
     const candidateQuery=saved?.search_phrase??local[p.key]??p.query;
     const prior=old.get(p.key);
     return prior&&prior.required===p.required
-     ?{...p,query:prior.query,quantity:prior.quantity,selected:prior.selected}
+     ?{...p,query:prior.query===p.query||prior.query===local[p.key]?
+       candidateQuery:prior.query,quantity:prior.quantity,selected:prior.selected}
      :{...p,query:candidateQuery,selected:true};
    });
   });
@@ -94,6 +95,7 @@ export default function SafewayCartPrep({items,onCopy,householdId}:{
   const current=shared[item.key];
   // Changing a previously approved match's phrase must not silently reapprove a different product.
   const keepApproved=current&&current.search_phrase===item.query.trim()&&productIsApproved(current);
+  if(keepApproved){setStatus("Already shared as an approved product. Nothing changed.");return;}
   const {data,error}=await client.from("family_safeway_preferences").upsert({
    household_id:householdId,ingredient_key:item.key,search_phrase:item.query.trim(),
    store_id:"1477",
