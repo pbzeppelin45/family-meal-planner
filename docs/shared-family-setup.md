@@ -148,3 +148,12 @@ The Pantry and Shopping list screens now provide a per-ingredient **Correct quan
 The correction is persisted **in the current family plan**, not automatically in every matching recipe record in the Family recipe library. To reuse corrected recipes across future menus, users can explicitly save this week's corrected recipe to the shared recipe library; automatic reconciliation with saved library records remains a future milestone. No Safeway cart is changed by correction, and no order is placed.
 
 Regression: test:corrections checks contributing recipe selection, amount validation, recomputed grocery totals, immutability of original recipe, and clearing stale scaling metadata.
+
+## Shared Safeway preferences (development milestone)
+- The SQL migration `supabase/migrations/20261215_001_family_safeway_household_preferences.sql` creates `family_safeway_preferences`, with RLS policies restricting CRUD to signed-in household members via `private.is_family_member`.
+- In Shopping list → Prepare Safeway cart, **Share search phrase** saves an ingredient-specific query for both family members. It is explicitly *not* a product approval.
+- **Record approved product** requires the exact Safeway product name and numeric catalog product ID, an optional package size, and a deliberate review checkbox. The approval records which household user made the choice; another household member can see it.
+- Shared entries refresh through Supabase Realtime and 30-second polling, without touching the existing Safeway cart. Changing a search phrase invalidates the previous approved product mapping rather than silently treating a new product as approved.
+- Any previous approved product is presented only as a suggestion in the cart request, and must be verified for current price, stock, pack size and quantity before the user authorizes cart additions in ChatGPT. The standalone Vercel site still has no direct Safeway cart API.
+- Local-only search phrase saving remains available while signed out. Browser-local existing phrases are not silently promoted into household-approved catalog products.
+- Current limitation: existing approvals from the ChatGPT Safeway cart are **not automatically imported** into Supabase. To record them, enter their exact catalog product names/IDs and approve in the development app. Acceptance test requires a second authenticated household member to verify cross-device retrieval, write permissions, and unrelated-household isolation.
