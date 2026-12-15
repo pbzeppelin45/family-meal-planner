@@ -141,3 +141,10 @@ Acceptance checks: cart preparation uses only Need items; Have/Need changes reco
 - Cart selection estimates are still not live Safeway matches. A **Remember search phrase** action saves the explicitly entered search phrase in this browser for future carts; it does not store a verified UPC, make a purchase or sync to other family members.
 - The test:ingredients script runs before deploy, alongside scaling and cart-prep tests.
 - Remaining work: confirmation/edit UI for ambiguous *recipe* units, robust packaged-food parsing, user-approved SKU mappings stored per-household in Supabase, live product comparison, and direct website cart API if one becomes available.
+
+## Inline ingredient correction (2026-12)
+The Pantry and Shopping list screens now provide a per-ingredient **Correct quantity** / **Edit quantity** control. It identifies the contributing source recipe(s), lets the user choose an amount and a unit (or enter a complete measurement), and rejects measurements still judged ambiguous or invalid. Saving updates the specific ingredient in the selected meal's recipe within the shared family plan, which triggers grocery recomputation and the existing household auto-sync. The user's original publisher/source link and steps remain intact. When editing a previously scaled recipe, the edit becomes the new baseline, avoiding stale original-scale data overwriting the correction.
+
+The correction is persisted **in the current family plan**, not automatically in every matching recipe record in the Family recipe library. To reuse corrected recipes across future menus, users can explicitly save this week's corrected recipe to the shared recipe library; automatic reconciliation with saved library records remains a future milestone. No Safeway cart is changed by correction, and no order is placed.
+
+Regression: test:corrections checks contributing recipe selection, amount validation, recomputed grocery totals, immutability of original recipe, and clearing stale scaling metadata.
