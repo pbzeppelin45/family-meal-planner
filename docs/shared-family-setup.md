@@ -133,3 +133,11 @@ The **Shopping list** step now contains **Prepare Safeway cart**. It uses the co
 Package suggestions are estimates, not live catalog matches: broth 32 fl oz cartons, eggs by the dozen, pasta 16 oz boxes, coconut milk 13.5 fl oz cans, milk half-gallons. Weighted goods and unusual quantities remain flagged. Purchases should be confirmed against actual catalog product size and price.
 
 Acceptance checks: cart preparation uses only Need items; Have/Need changes recompute candidates while retaining unrelated edits; editing quantity and search phrase changes the copied request; all checkout and additions require a subsequent approved Safeway action in ChatGPT. Vercel build runs cart-prep and recipe-scaling tests.
+
+## Ingredient intelligence milestone
+- Grocery names use a deliberately conservative alias registry. Known equivalent names (e.g., ginger/fresh ginger root, garlic/garlic cloves, eggs/large eggs) merge; substantially different products (ground vs fresh ginger, fresh limes vs lime juice, or different pepper colors) remain separate.
+- Aggregation parses Unicode and mixed fractions; converts compatible volume units exactly (3 tsp = 1 tbsp; 1 cup = 16 tbsp), and compatible mass units (1 lb = 16 oz). It does not round away required amounts or assume volume-to-weight density.
+- Missing or nonspecific quantities (e.g., white miso paste — 3, sliced almonds — ¼ cup plus more) are flagged at Pantry, Shopping list, and cart preparation. No assumptions are made about missing units. Different measurement dimensions remain separate and trigger review.
+- Cart selection estimates are still not live Safeway matches. A **Remember search phrase** action saves the explicitly entered search phrase in this browser for future carts; it does not store a verified UPC, make a purchase or sync to other family members.
+- The test:ingredients script runs before deploy, alongside scaling and cart-prep tests.
+- Remaining work: confirmation/edit UI for ambiguous *recipe* units, robust packaged-food parsing, user-approved SKU mappings stored per-household in Supabase, live product comparison, and direct website cart API if one becomes available.
