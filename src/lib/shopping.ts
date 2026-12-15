@@ -122,7 +122,7 @@ export function inspectIngredientAmount(amount:string,name:string):string[]{
  if(!parsed)return ["Missing, compound, or ambiguous quantity; check the original recipe."];
  if(parsed.kind==="unknown")warnings.push("Unknown measurement unit.");
  if(parsed.kind==="count"&&parsed.unit==="count"&&
-  !/\b(?:egg|banana|apple|lemon|lime|onion|carrot|pepper|tomato|potato|cucumber|avocado|zucchini|chop|fillet|tortilla|roll|bun|stalk)\b/i.test(name))
+  !/\b(?:eggs?|bananas?|apples?|lemons?|limes?|onions?|carrots?|peppers?|tomatoes?|potatoes?|cucumbers?|avocados?|zucchini|chops?|fillets?|tortillas?|rolls?|buns?|stalks?)\b/i.test(name))
   warnings.push("Number without a unit; confirm cups, tablespoons, teaspoons, or each.");
  if(/\b(?:or|optional)\b/i.test(name+" "+parsed.detail))
   warnings.push("Alternative or optional ingredient; confirm what to buy.");
