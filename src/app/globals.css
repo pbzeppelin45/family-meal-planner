@@ -128,3 +128,7 @@
 .cart-prep-actions button{font-size:13px}
 .cart-prep-footnote{font-size:12px;line-height:1.5;color:#65766a}
 @media(max-width:700px){.cart-prep-fields{grid-template-columns:1fr}.cart-prep-fields small{grid-column:1}.cart-prep-actions button{flex:1}}
+
+.ingredient-warning{font-size:12px!important;color:#965c12!important;line-height:1.5}
+.cart-memory-actions{grid-column:1/-1;display:flex;gap:7px;flex-wrap:wrap}
+.cart-memory-actions button{font-size:11px;padding:7px 9px}
