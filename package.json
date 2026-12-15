@@ -4,15 +4,21 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "build": "next build",
+    "build": "npm run test:scaling && npm run test:ingredients && npm run test:corrections && npm run test:cart && npm run test:safeway-import && next build",
     "start": "next start",
-    "lint": "tsc --noEmit"
+    "lint": "tsc --noEmit",
+    "test:scaling": "node scripts/test-recipe-scaling.cjs",
+    "test:cart": "node scripts/test-cart-prep.cjs",
+    "test:ingredients": "node scripts/test-ingredient-intelligence.cjs",
+    "test:corrections": "node scripts/test-ingredient-corrections.cjs",
+    "test:safeway-import": "node scripts/test-safeway-matches.cjs"
   },
   "dependencies": {
     "next": "^15.5.0",
     "react": "^19.1.0",
     "react-dom": "^19.1.0",
-    "lucide-react": "^0.468.0"
+    "lucide-react": "^0.468.0",
+    "@supabase/supabase-js": "^2.49.0"
   },
   "devDependencies": {
     "@types/node": "^22.0.0",
