@@ -3,6 +3,7 @@ import {useEffect,useMemo,useState} from "react";
 import type {GroceryItem} from "../lib/shopping";
 import {buildCartCandidates,cartRequest,type CartCandidate} from "../lib/cartPrep";
 import {getFamilySupabaseClient} from "./FamilyCloudSync";
+import SafewayMatchesImport from "./SafewayMatchesImport";
 
 type Prepared=CartCandidate&{selected:boolean};
 export type SharedPreference={
@@ -29,6 +30,7 @@ export default function SafewayCartPrep({items,onCopy,householdId}:{
  const [local,setLocal]=useState<Record<string,string>>({});
  const [shared,setShared]=useState<Record<string,SharedPreference>>({});
  const [loading,setLoading]=useState(false);
+ const [importRevision,setImportRevision]=useState(0);
  const [busyKey,setBusyKey]=useState("");
  const [editingProduct,setEditingProduct]=useState("");
  const [productName,setProductName]=useState("");
@@ -57,7 +59,7 @@ export default function SafewayCartPrep({items,onCopy,householdId}:{
     filter:"household_id=eq."+householdId},()=>{void refresh();}).subscribe();
   const poll=setInterval(()=>{void refresh();},30000);
   return ()=>{live=false;clearInterval(poll);void client.removeChannel(channel);};
- },[client,householdId]);
+ },[client,householdId,importRevision]);
  useEffect(()=>{
   setRows(previous=>{
    const old=new Map(previous.map(p=>[p.key,p]));
@@ -76,7 +78,6 @@ export default function SafewayCartPrep({items,onCopy,householdId}:{
  const uncertain=selected.filter(x=>x.needsReview).length;
  const change=(key:string,patch:Partial<Prepared>)=>
   setRows(previous=>previous.map(x=>x.key===key?{...x,...patch}:x));
- const refreshRow=(key:string,query:string)=>change(key,{query});
  const withBusy=async(key:string,action:()=>Promise<void>)=>{
   setBusyKey(key);setStatus("");
   try{await action();}catch(e){setStatus(e instanceof Error?e.message:"Unable to save preference.");}
@@ -180,6 +181,8 @@ export default function SafewayCartPrep({items,onCopy,householdId}:{
     <p className="cart-pref-hint">{loading?"Loading shared preferences…":
      "Signed-in household: product preferences are available to both members. Changing a saved product requires new approval."}</p>:
     <p className="cart-pref-hint">Sign in under Family cloud sync to save preferences across family devices. Browser-only search phrases remain available.</p>}
+   {householdId&&<SafewayMatchesImport householdId={householdId} client={client} currentItems={items}
+    onSaved={()=>setImportRevision(n=>n+1)}/>}
    {rows.map(item=>{
     const pref=shared[item.key],approved=!!pref&&productIsApproved(pref);
     return <div className="cart-prep-row" key={item.key}>
