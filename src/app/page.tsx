@@ -77,7 +77,7 @@ export default function Home(){
        <button className="secondary" title="Move this ingredient to Have" onClick={()=>patch({have:{...state.have,[item.name]:true}})}>Mark have</button>
      </div>)}
    </section>):<p>Everything is marked Have.</p>}
-   <SafewayCartPrep items={need} onCopy={copy}/>
+   <SafewayCartPrep items={need} onCopy={copy} householdId={menuContext.householdId}/>
    <div className="actions"><button className="secondary" onClick={()=>patch({step:1})}>← Pantry</button>
    <button className="secondary" onClick={()=>copy(formatShoppingList(need))}>Copy by department</button>
    <button onClick={()=>patch({step:3})}>Share recipes →</button></div>
