@@ -4,6 +4,8 @@ import { groups, type Recipe, type Ingredient } from "../lib/recipes";
 import FamilyCloudSync, {getFamilyAccessToken} from "./FamilyCloudSync";
 import MealRecommendations from "./MealRecommendations";
 import SafewayCartPrep from "./SafewayCartPrep";
+import IngredientCorrection from "./IngredientCorrection";
+import {correctedIngredientRecipe} from "../lib/ingredientCorrections";
 import { consolidateGroceries, formatShoppingList, sectionOrder } from "../lib/shopping";
 import type { MenuPreferences, MenuHistory } from "./MealRecommendations";
 type Saved={step:number;choices:number[];included:boolean[];have:Record<string,boolean>;recipients:string;customRecipes?:Record<string,Recipe>;preferences?:MenuPreferences;mealHistory?:MenuHistory[]};
@@ -29,7 +31,16 @@ export default function Home(){
    return {...s,step:1,choices,customRecipes,included,have:{},mealHistory:history};
  });
  const selected=useMemo(()=>groups.flatMap((g,i)=>state.included[i]?[state.customRecipes?.[i] ?? g[state.choices[i]]]:[]),[state.choices,state.included,state.customRecipes]);
+ const mealSlots=useMemo(()=>groups.map((g,i)=>state.included[i]?(state.customRecipes?.[i]??g[state.choices[i]]):null),[state.included,state.customRecipes,state.choices]);
  const ingredients=useMemo(()=>consolidateGroceries(selected),[selected]);
+ const correctIngredient=(slot:number,index:number,amount:string)=>{
+   setState(prev=>{
+     const source=prev.customRecipes?.[slot]??groups[slot][prev.choices[slot]];
+     const corrected=correctedIngredientRecipe(source,index,amount);
+     return {...prev,customRecipes:{...prev.customRecipes,[String(slot)]:corrected}};
+   });
+   setNotice("Recipe quantity saved to the family plan; the shopping list has been recalculated.");
+ };
  const have=(ing:{name:string;pantry:boolean})=>state.have[ing.name]??ing.pantry;
  const need=ingredients.filter(x=>!have(x));
  const groupedNeed=sectionOrder.map(section=>({section,items:need.filter(item=>item.section===section)})).filter(group=>group.items.length);
@@ -52,7 +63,7 @@ export default function Home(){
    onApprove={approveMenu}
    getToken={getFamilyAccessToken}
  />}
- {state.step===1&&<section className="panel"><h2>Check your pantry</h2><p>Mark what you already have. Fresh ingredients start at Need; pantry staples start at Have.</p><div className="inventory">{ingredients.map(ing=><div className="item" key={ing.name}><div><strong>{ing.name}</strong><small>{ing.quantity}</small>{ing.warnings?.length? <small className="ingredient-warning">Review: {ing.warnings.join(" ")}</small>:null}</div><div className="toggle"><button className={have(ing)?"chosen":""} onClick={()=>patch({have:{...state.have,[ing.name]:true}})}>Have</button><button className={!have(ing)?"chosen":""} onClick={()=>patch({have:{...state.have,[ing.name]:false}})}>Need</button></div></div>)}</div><div className="actions"><button className="secondary" onClick={()=>patch({step:0})}>← Meals</button><button onClick={()=>patch({step:2})}>Review {need.length} needed ingredients →</button></div></section>}
+ {state.step===1&&<section className="panel"><h2>Check your pantry</h2><p>Mark what you already have. Fresh ingredients start at Need; pantry staples start at Have.</p><div className="inventory">{ingredients.map(ing=><div className="item" key={ing.name}><div><strong>{ing.name}</strong><small>{ing.quantity}</small>{ing.warnings?.length? <small className="ingredient-warning">Review: {ing.warnings.join(" ")}</small>:null}<IngredientCorrection ingredientName={ing.name} ingredientKeyValue={ing.key} recipes={mealSlots} onSave={correctIngredient}/></div><div className="toggle"><button className={have(ing)?"chosen":""} onClick={()=>patch({have:{...state.have,[ing.name]:true}})}>Have</button><button className={!have(ing)?"chosen":""} onClick={()=>patch({have:{...state.have,[ing.name]:false}})}>Need</button></div></div>)}</div><div className="actions"><button className="secondary" onClick={()=>patch({step:0})}>← Meals</button><button onClick={()=>patch({step:2})}>Review {need.length} needed ingredients →</button></div></section>}
  {state.step===2&&<section className="panel">
    <h2>Safeway-ready shopping list</h2>
    <p>Organized by grocery department for Safeway #1477, NW Market Street, Seattle. Ingredients are combined when quantities have matching units. This release does not change your Safeway cart.</p>
@@ -62,7 +73,7 @@ export default function Home(){
      {group.items.map(item=><div className="shopping-row" key={item.key}>
        <div><strong>{item.name}</strong><small>{item.quantity}</small>
          {item.warnings?.length? <small className="ingredient-warning">Review: {item.warnings.join(" ")}</small>:null}
-         <small className="shopping-used">For: {item.usedIn.join(", ")}</small></div>
+         <small className="shopping-used">For: {item.usedIn.join(", ")}</small><IngredientCorrection ingredientName={item.name} ingredientKeyValue={item.key} recipes={mealSlots} onSave={correctIngredient}/></div>
        <button className="secondary" title="Move this ingredient to Have" onClick={()=>patch({have:{...state.have,[item.name]:true}})}>Mark have</button>
      </div>)}
    </section>):<p>Everything is marked Have.</p>}
