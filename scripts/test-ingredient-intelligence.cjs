@@ -11,7 +11,7 @@ const m=new Module(file,module);m.filename=file;m.paths=Module._nodeModulePaths(
 const {combineQuantities,canonicalIngredientName,ingredientKey,inspectIngredientAmount,parseIngredientAmount,consolidateGroceries}=m.exports;
 assert.equal(combineQuantities(["2 tbsp","¼ cup"]),"6 tbsp");
 assert.equal(combineQuantities(["1 cup","½ cup"]),"1 ½ cups");
-assert.equal(combineQuantities(["1 lb","8 oz"]),"1 ½ lbs".replace("lbs","lb")); // unit formatting
+assert.equal(combineQuantities(["1 lb","8 oz"]),"1.5 lb"); // unit formatting
 assert.equal(combineQuantities(["1 ½ cups","2 tbsp"]),"26 tbsp");
 assert.equal(combineQuantities(["3 tsp","1 tbsp"]),"2 tbsp");
 assert.equal(combineQuantities(["2","3"]),"5");
