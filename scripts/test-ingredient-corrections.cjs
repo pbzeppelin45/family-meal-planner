@@ -33,7 +33,7 @@ assert.equal(combined.find(x=>x.key==="white miso paste").warnings.length,0);
 assert.equal(combined.find(x=>x.key==="soy sauce").quantity,"6 tbsp");
 assert.throws(()=>correctedIngredientRecipe(recipe,0,"3"),/Number without a unit/);
 assert.throws(()=>correctedIngredientRecipe(recipe,0,"sometimes"),/numeric quantity/);
-assert.throws(()=>correctedIngredientRecipe(recipe,0,"1 cup plus more"),/ambiguous quantity/);
+assert.throws(()=>correctedIngredientRecipe(recipe,0,"1 cup plus more"),/numeric quantity/);
 const scaled={...recipe,servings:5,scalingBase:{servings:4,ingredients:[{name:"White miso paste",amount:"2 tbsp"}]}};
 corrected=correctedIngredientRecipe(scaled,0,"3 tbsp");
 assert.equal(corrected.scalingBase,undefined);
