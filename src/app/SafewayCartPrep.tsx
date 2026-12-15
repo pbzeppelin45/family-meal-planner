@@ -4,11 +4,20 @@ import type {GroceryItem} from "../lib/shopping";
 import {buildCartCandidates,cartRequest,type CartCandidate} from "../lib/cartPrep";
 
 type Prepared=CartCandidate&{selected:boolean};
+const preferencesKey="family-meal-planner-safeway-product-phrases-v1";
+function readPreferredPhrases():Record<string,string>{
+ try{
+  const data=JSON.parse(localStorage.getItem(preferencesKey)??"{}") as Record<string,unknown>;
+  return Object.fromEntries(Object.entries(data).filter(([k,v])=>k.length<150&&typeof v==="string"&&v.length>0&&v.length<=150)) as Record<string,string>;
+ }catch{return {};}
+}
 export default function SafewayCartPrep({items,onCopy}:{items:GroceryItem[];onCopy:(value:string)=>void}){
  const proposed=useMemo(()=>buildCartCandidates(items),[items]);
  const [rows,setRows]=useState<Prepared[]>([]);
  const [show,setShow]=useState(false);
  const [status,setStatus]=useState("");
+ const [preferred,setPreferred]=useState<Record<string,string>>({});
+ useEffect(()=>{setPreferred(readPreferredPhrases());},[]);
  useEffect(()=>{
    // Preserve edits for unaffected ingredients when the Have/Need list changes.
    setRows(previous=>{
@@ -17,14 +26,25 @@ export default function SafewayCartPrep({items,onCopy}:{items:GroceryItem[];onCo
        const prior=old.get(p.key);
        return prior && prior.required===p.required
          ?{...p,query:prior.query,quantity:prior.quantity,selected:prior.selected}
-         :{...p,selected:true};
+         :{...p,query:preferred[p.key]??p.query,selected:true};
      });
    });
- },[proposed]);
+ },[proposed,preferred]);
  const selected=rows.filter(x=>x.selected);
  const uncertain=selected.filter(x=>x.needsReview).length;
  const change=(key:string,patch:Partial<Prepared>)=>
    setRows(previous=>previous.map(x=>x.key===key?{...x,...patch}:x));
+ const savePreference=(item:Prepared)=>{
+   const next={...preferred,[item.key]:item.query.trim()};
+   if(!item.query.trim()){setStatus("Enter a search phrase before saving.");return;}
+   try{localStorage.setItem(preferencesKey,JSON.stringify(next));setPreferred(next);setStatus("Preferred search phrase saved in this browser. This is not a verified Safeway SKU.");}
+   catch{setStatus("Could not save browser preferences.");}
+ };
+ const forgetPreference=(item:Prepared)=>{
+   const next={...preferred};delete next[item.key];
+   try{localStorage.setItem(preferencesKey,JSON.stringify(next));setPreferred(next);setStatus("Saved search preference cleared.");}
+   catch{setStatus("Could not update browser preferences.");}
+ };
  const exportJson=()=>{
    const blob=new Blob([JSON.stringify({
      schema:"family-meal-planner-cart-request-v1",
@@ -65,6 +85,10 @@ export default function SafewayCartPrep({items,onCopy}:{items:GroceryItem[];onCo
           <input type="number" min={1} max={100} step={1} value={item.quantity}
             onChange={e=>change(item.key,{quantity:Math.max(1,Math.min(100,Math.floor(Number(e.target.value)||1)))})}/>
         </label>
+        <div className="cart-memory-actions">
+          <button type="button" className="secondary" onClick={()=>savePreference(item)}>Remember search phrase</button>
+          {preferred[item.key]&&<button type="button" className="secondary" onClick={()=>forgetPreference(item)}>Forget preference</button>}
+        </div>
         <small className={item.needsReview?"cart-needs-review":"cart-suggested"}>
           {item.needsReview?"Review required: ":"Suggested: "}{item.guidance}
         </small>
@@ -82,6 +106,7 @@ export default function SafewayCartPrep({items,onCopy}:{items:GroceryItem[];onCo
     {status&&<p className="notice" role="status">{status}</p>}
     <p className="cart-prep-footnote">
       No Safeway products have been searched or added by this page. Prices and availability are not yet verified.
+      Saved search phrases stay in this browser only and do not represent verified Safeway product matches.
       Paste the copied request into ChatGPT to use your connected Safeway account; approve products before any cart additions.
     </p>
   </>}
