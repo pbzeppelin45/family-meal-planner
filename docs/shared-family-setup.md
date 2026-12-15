@@ -157,3 +157,15 @@ Regression: test:corrections checks contributing recipe selection, amount valida
 - Any previous approved product is presented only as a suggestion in the cart request, and must be verified for current price, stock, pack size and quantity before the user authorizes cart additions in ChatGPT. The standalone Vercel site still has no direct Safeway cart API.
 - Local-only search phrase saving remains available while signed out. Browser-local existing phrases are not silently promoted into household-approved catalog products.
 - Current limitation: existing approvals from the ChatGPT Safeway cart are **not automatically imported** into Supabase. To record them, enter their exact catalog product names/IDs and approve in the development app. Acceptance test requires a second authenticated household member to verify cross-device retrieval, write permissions, and unrelated-household isolation.
+
+## ChatGPT → household Safeway match bulk import
+
+Shopping list → Prepare Safeway cart → **Import approved Safeway matches from ChatGPT** is an optional approval-first interchange. It does not depend on an unsupported direct Safeway API.
+
+1. Click **Copy ChatGPT export request** and paste it into the ChatGPT thread where Safeway product approvals were obtained.
+2. ChatGPT must return JSON with `schema: "family-meal-planner-safeway-matches-v1"` and `matches` array containing exact `ingredient`, `searchPhrase`, `productName`, `productId`, `packageSize`, and `storeId` (`"1477"`) fields. It must omit products without verified IDs, package sizes, or user approval. Example output is available for format guidance but is NOT a confirmed import.
+3. Paste JSON into the importer; malformed records, duplicate normalized ingredient keys, missing product data, invalid numeric IDs, foreign store IDs, and oversized payloads are rejected. A checked selection is initially offered only for ingredients currently marked Need; all other imported matches default to unchecked.
+4. Review the exact matches, explicitly check the approval statement, and save selected matches as household preferences. One multi-row Supabase upsert runs under membership RLS; the current Safeway cart is never modified. Successful save refreshes the shared preference list.
+5. Existing Safeway cart approval is not inferred from JSON. **The review checkbox is a new explicit approval to store preferences for future reference**, not a standing authorization for future cart additions, checkout, or orders.
+
+Tests: `npm run test:safeway-import`. Full test and Next.js build run in Vercel on the development branch. No automated end-to-end browser session with two separate signed-in household members has yet been conducted.
