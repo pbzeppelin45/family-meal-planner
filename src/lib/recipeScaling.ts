@@ -63,6 +63,17 @@ export function scaleAmount(amount:string,ingredientName:string,ratio:number):{
  if(!Number.isFinite(ratio)||ratio<=0)return {amount,warning:"Invalid serving ratio"};
  if(Math.abs(ratio-1)<1e-9)return {amount};
  const trimmed=amount.trim();
+ // Seasoning and finishing directions are deliberately not numeric. They do
+ // not need rescaling or a warning, regardless of the serving ratio.
+ if(/^(?:to taste|as needed|to serve|for serving|for garnish|for topping|a drizzle|a splash|a pinch|pinch|some|optional|as desired)$/i.test(trimmed))
+  return {amount};
+ // Scale explicit additive measurements separately (e.g. "1 cup plus 2 tbsp").
+ // Preserve the compound form and avoid guessing a density or package size.
+ const additive=trimmed.split(/\s+(?:plus|and)\s+|\s*\+\s*/i);
+ if(additive.length>1&&additive.every(x=>/^\d|^[½¼¾⅓⅔⅛⅜⅝⅞]/.test(x.trim()))){
+  const parts=additive.map(x=>scaleAmount(x.trim(),ingredientName,ratio));
+  if(parts.every(x=>!x.warning))return {amount:parts.map(x=>x.amount).join(" + ")};
+ }
  // Avoid ambiguous "1-2", "2 to 3", "1 or 2" ranges; they require judgment.
  if(/^\s*\d+(?:\.\d+)?\s*(?:to|or|–|—)\s*\d/i.test(trimmed)||
     /^\s*\d+(?:\.\d+)?-\d+(?:\.\d+)?\b/.test(trimmed))
