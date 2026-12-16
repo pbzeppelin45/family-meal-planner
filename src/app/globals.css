@@ -170,3 +170,9 @@
 .cart-import-rows .cart-confirm{display:flex;gap:8px;align-items:flex-start;font-size:12px}
 .cart-import-rows .cart-confirm input{margin-top:3px}
 .cart-pref-feedback{background:#eef7ef;border-radius:7px;padding:10px!important}
+
+.scale-warnings p{font-size:12px;line-height:1.45;margin:8px 0}
+.scale-warning-editor{display:flex;align-items:flex-end;flex-wrap:wrap;gap:9px;margin-top:10px}
+.scale-warning-editor label{display:flex;flex-direction:column;gap:5px;font-size:12px;flex:1;min-width:180px}
+.scale-warning-editor input{border:1px solid #cbd5cc;border-radius:7px;padding:8px;width:100%;background:#fff}
+.scale-warning-editor button{font-size:12px;padding:9px}
