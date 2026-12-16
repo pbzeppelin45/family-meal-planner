@@ -10,6 +10,10 @@ const js=ts.transpileModule(fs.readFileSync(file,"utf8"),{
 const m=new Module(file,module);m.filename=file;m.paths=Module._nodeModulePaths(path.dirname(file));m._compile(js,file);
 const {combineQuantities,canonicalIngredientName,ingredientKey,inspectIngredientAmount,parseIngredientAmount,consolidateGroceries}=m.exports;
 assert.equal(combineQuantities(["2 tbsp","¼ cup"]),"6 tbsp");
+assert.equal(combineQuantities(["1 cup plus 2 tbsp","1 tbsp"]),"1 cup + 3 tbsp");
+assert.equal(inspectIngredientAmount("to taste","Salt").length,0);
+assert.equal(inspectIngredientAmount("as needed","Olive oil").length,0);
+assert.equal(inspectIngredientAmount("1 cup plus 2 tbsp","Chicken stock").length,0);
 assert.equal(combineQuantities(["1 cup","½ cup"]),"1 ½ cups");
 assert.equal(combineQuantities(["1 lb","8 oz"]),"1.5 lb"); // unit formatting
 assert.equal(combineQuantities(["1 ½ cups","2 tbsp"]),"26 tbsp");
