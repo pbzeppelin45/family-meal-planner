@@ -116,8 +116,18 @@ function formatWeight(oz:number):string{
  if(oz>=16&&close(oz/16,Math.round(oz/16*4)/4))return printQuantity(oz/16,"lb");
  return printQuantity(oz,"oz");
 }
+export function isQualitativeAmount(amount:string):boolean{
+ return /^(?:to taste|as needed|to serve|for serving|for garnish|for topping|a drizzle|a splash|a pinch|pinch|some|optional|as desired)$/i.test(amount.trim());
+}
+function splitMeasuredAdditions(amount:string):string[]{
+ const parts=amount.split(/\s+(?:plus|and)\s+|\s*\+\s*/i);
+ return parts.length>1&&parts.every(p=>!!parseIngredientAmount(p)&&!!p.trim().match(/^[\d¼½¾⅓⅔⅛⅜⅝⅞]/))?parts:[amount];
+}
 export function inspectIngredientAmount(amount:string,name:string):string[]{
  const warnings:string[]=[];
+ if(isQualitativeAmount(amount))return [];
+ const parts=splitMeasuredAdditions(amount);
+ if(parts.length>1)return parts.flatMap(part=>inspectIngredientAmount(part,name));
  const parsed=parseIngredientAmount(amount);
  if(!parsed)return ["Missing, compound, or ambiguous quantity; check the original recipe."];
  if(parsed.kind==="unknown")warnings.push("Unknown measurement unit.");
@@ -135,7 +145,8 @@ export function inspectIngredientAmount(amount:string,name:string):string[]{
 export function combineQuantities(amounts:string[]):string{
  const totals=new Map<string,{kind:ParsedQuantity["kind"];unit:string;detail:string;total:number}>();
  const other:string[]=[];
- for(const amount of amounts){
+ for(const amount of amounts.flatMap(splitMeasuredAdditions)){
+  if(isQualitativeAmount(amount)){other.push(amount);continue;}
   const p=parseIngredientAmount(amount);
   if(!p||p.kind==="unknown"){other.push(amount);continue;}
   const normalized=p.kind==="volume" ? p.amount*volumeToTsp[p.unit]:
@@ -172,7 +183,7 @@ export function consolidateGroceries(recipes:Recipe[]):GroceryItem[]{
   }
  }
  return [...map.values()].map(row=>{
-  const kinds=new Set(row.amounts.map(x=>parseIngredientAmount(x)?.kind).filter(
+  const kinds=new Set(row.amounts.flatMap(splitMeasuredAdditions).map(x=>parseIngredientAmount(x)?.kind).filter(
     x=>x&&x!=="unknown"));
   if(kinds.size>1)row.warnings?.push("Incompatible measurement types; verify before purchasing.");
   return {...row,quantity:combineQuantities(row.amounts)};
