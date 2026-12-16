@@ -2,6 +2,7 @@
 import { useMemo, useState } from "react";
 import { groups, type Recipe } from "../lib/recipes";
 import {scaleRecipe} from "../lib/recipeScaling";
+import {correctedIngredientRecipe} from "../lib/ingredientCorrections";
 
 export type MenuPreferences = {
   maxWeeknightMinutes:number;
@@ -96,6 +97,7 @@ export default function MealRecommendations({
   const [message,setMessage]=useState("");
   const [variants,setVariants]=useState<Record<number,number>>({});
   const [showSettings,setShowSettings]=useState(false);
+  const [warningEdits,setWarningEdits]=useState<Record<string,string>>({});
   const displayed=draft??current.map(recipe=>({recipe,
     source:recipe.sourceUrl?"published" as const:"built-in" as const}));
   const chosenCount=included.filter(Boolean).length;
@@ -211,6 +213,20 @@ export default function MealRecommendations({
       ?labels[slot]+" scaled to "+target+" servings. Review unscaled quantities listed in its card."
       :labels[slot]+" scaled to "+target+" servings. Ingredient amounts and shopping quantities have been updated.");
   };
+  const fixScaledIngredient=(slot:number,index:number,amount:string)=>{
+    const option=displayed[slot];if(!option)return;
+    try{
+      const corrected=correctedIngredientRecipe(option.recipe,index,amount);
+      const warnings=(option.recipe.scaleWarnings??[]).filter(note=>
+        !note.startsWith(option.recipe.ingredients[index].name+": "));
+      setDraft(displayed.map((item,i)=>i===slot?{
+        ...option,recipe:{...corrected,scaleWarnings:warnings}
+      }:item));
+      setWarningEdits(prev=>{const next={...prev};delete next[slot+":"+index];return next;});
+      setMessage("Corrected "+option.recipe.ingredients[index].name+" in "+labels[slot]+
+        ". Approve the menu to save it to the shared plan.");
+    }catch(e){setMessage(e instanceof Error?e.message:"Could not update ingredient.");}
+  };
   const approve=()=>{
     if(missing||chosenCount===0||busy||replacing!==null)return;
     const recipes=displayed.map((option,i)=>option?.recipe??current[i]);
@@ -302,8 +318,23 @@ export default function MealRecommendations({
             </button>}
           </div>
           {recipe.scaleWarnings&&recipe.scaleWarnings.length>0&&<details className="scale-warnings">
-            <summary>Review {recipe.scaleWarnings.length} unscaled ingredient(s)</summary>
-            <ul>{recipe.scaleWarnings.map((note,i)=><li key={i}>{note}</li>)}</ul>
+            <summary>Adjust {recipe.scaleWarnings.length} unscaled ingredient(s)</summary>
+            <p>Enter a specific quantity and unit here, or approve the menu and use Correct quantity in Check pantry. Seasonings marked “to taste” don't require adjustment.</p>
+            {recipe.ingredients.map((item,index)=>{
+              const warning=recipe.scaleWarnings?.find(note=>note.startsWith(item.name+": "));
+              if(!warning)return null;
+              const key=slot+":"+index;
+              return <div key={index} className="scale-warning-editor">
+                <label>{item.name} — {warning.slice(item.name.length+2)}
+                  <input aria-label={"Correct "+item.name+" in "+recipe.name}
+                    value={warningEdits[key]??item.amount}
+                    onChange={e=>setWarningEdits(prev=>({...prev,[key]:e.target.value}))}/>
+                </label>
+                <button className="secondary" type="button" onClick={()=>fixScaledIngredient(slot,index,warningEdits[key]??item.amount)}>
+                  Apply correction
+                </button>
+              </div>;
+            })}
           </details>}
           <details className="meal-preview"><summary>Ingredients and directions</summary>
             <ul>{recipe.ingredients.map((item,i)=><li key={i}>{item.amount} — {item.name}</li>)}</ul>
