@@ -134,8 +134,6 @@ export function inspectIngredientAmount(amount:string,name:string):string[]{
  if(parsed.kind==="count"&&parsed.unit==="count"&&
   !/\b(?:eggs?|bananas?|apples?|lemons?|limes?|onions?|carrots?|peppers?|tomatoes?|potatoes?|cucumbers?|avocados?|zucchini|chops?|fillets?|tortillas?|rolls?|buns?|stalks?)\b/i.test(name))
   warnings.push("Number without a unit; confirm cups, tablespoons, teaspoons, or each.");
- if(/\b(?:or|optional)\b/i.test(name+" "+parsed.detail))
-  warnings.push("Alternative or optional ingredient; confirm what to buy.");
  if(parsed.detail && /^(?:dry|cooked)$/i.test(parsed.detail))return warnings;
  if(parsed.detail&&/^(?:can|cans|jar|jars|package|packages)\b/i.test(parsed.detail))
   warnings.push("Packaged quantity; verify exact container size.");
