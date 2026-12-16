@@ -38,4 +38,18 @@ const scaled={...recipe,servings:5,scalingBase:{servings:4,ingredients:[{name:"W
 corrected=correctedIngredientRecipe(scaled,0,"3 tbsp");
 assert.equal(corrected.scalingBase,undefined);
 assert.equal(corrected.ingredients[0].amount,"3 tbsp");
+const condiment={...recipe,ingredients:[
+ {name:"Salt and pepper",amount:"to taste"},
+ {name:"Soy sauce or tamari",amount:"2-3 teaspoons"}
+],scaleWarnings:[
+ "Salt and pepper: Non-numeric amount; review for new serving size",
+ "Soy sauce or tamari: Quantity range needs manual adjustment"
+]};
+const fixedCondiment=correctedIngredientRecipe(condiment,1,"3 teaspoons");
+assert.equal(fixedCondiment.ingredients[1].amount,"3 teaspoons");
+assert.equal(fixedCondiment.ingredients[0].amount,"to taste");
+assert.deepEqual(
+ consolidateGroceries([fixedCondiment]).find(x=>x.key==="soy sauce or tamari").warnings,[]);
+const unchangedSeasoning=correctedIngredientRecipe(condiment,0,"to taste");
+assert.equal(unchangedSeasoning.ingredients[0].amount,"to taste");
 console.log("Ingredient correction tests passed");
