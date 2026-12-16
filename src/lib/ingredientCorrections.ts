@@ -1,5 +1,5 @@
 import type {Recipe} from "./recipes";
-import {ingredientKey,inspectIngredientAmount,parseIngredientAmount} from "./shopping";
+import {ingredientKey,inspectIngredientAmount,isQualitativeAmount,parseIngredientAmount} from "./shopping";
 
 export type IngredientOccurrence={
  slot:number;ingredientIndex:number;recipeName:string;
@@ -18,7 +18,7 @@ export function correctedIngredientRecipe(recipe:Recipe,index:number,amount:stri
  const clean=amount.trim().replace(/\s+/g," ");
  if(!clean||clean.length>120)throw new Error("Enter a quantity of up to 120 characters.");
  const parsed=parseIngredientAmount(clean);
- if(!parsed||parsed.kind==="unknown")throw new Error("Use a numeric quantity with a recognized unit, such as '3 tbsp' or '2 each'.");
+ if(!isQualitativeAmount(clean)&&(!parsed||parsed.kind==="unknown"))throw new Error("Use a numeric quantity with a recognized unit, such as '3 tbsp' or '2 each'.");
  const warnings=inspectIngredientAmount(clean,recipe.ingredients[index].name);
  if(warnings.length)throw new Error(warnings[0]);
  const ingredients=recipe.ingredients.map((item,i)=>i===index?{...item,amount:clean}:item);
