@@ -3,6 +3,7 @@ import { useMemo, useState } from "react";
 import { groups, type Recipe } from "../lib/recipes";
 import {scaleRecipe} from "../lib/recipeScaling";
 import {correctedIngredientRecipe} from "../lib/ingredientCorrections";
+import {isQualitativeAmount} from "../lib/shopping";
 
 export type MenuPreferences = {
   maxWeeknightMinutes:number;
@@ -98,6 +99,7 @@ export default function MealRecommendations({
   const [variants,setVariants]=useState<Record<number,number>>({});
   const [showSettings,setShowSettings]=useState(false);
   const [warningEdits,setWarningEdits]=useState<Record<string,string>>({});
+  const [correctionError,setCorrectionError]=useState<Record<string,string>>({});
   const displayed=draft??current.map(recipe=>({recipe,
     source:recipe.sourceUrl?"published" as const:"built-in" as const}));
   const chosenCount=included.filter(Boolean).length;
@@ -215,6 +217,7 @@ export default function MealRecommendations({
   };
   const fixScaledIngredient=(slot:number,index:number,amount:string)=>{
     const option=displayed[slot];if(!option)return;
+    const key=slot+":"+index;
     try{
       const corrected=correctedIngredientRecipe(option.recipe,index,amount);
       const warnings=(option.recipe.scaleWarnings??[]).filter(note=>
@@ -222,10 +225,11 @@ export default function MealRecommendations({
       setDraft(displayed.map((item,i)=>i===slot?{
         ...option,recipe:{...corrected,scaleWarnings:warnings}
       }:item));
-      setWarningEdits(prev=>{const next={...prev};delete next[slot+":"+index];return next;});
+      setWarningEdits(prev=>{const next={...prev};delete next[key];return next;});
+      setCorrectionError(prev=>{const next={...prev};delete next[key];return next;});
       setMessage("Corrected "+option.recipe.ingredients[index].name+" in "+labels[slot]+
         ". Approve the menu to save it to the shared plan.");
-    }catch(e){setMessage(e instanceof Error?e.message:"Could not update ingredient.");}
+    }catch(e){const error=e instanceof Error?e.message:"Could not update ingredient.";setCorrectionError(prev=>({...prev,[key]:error}));setMessage("Correction could not be applied. See the field below.");}
   };
   const approve=()=>{
     if(missing||chosenCount===0||busy||replacing!==null)return;
@@ -292,6 +296,10 @@ export default function MealRecommendations({
       const recipe=option?.recipe;
       const isMissing=!option;
       const alternatives=storedCandidates(slot,savedRecipes,preferences);
+      const relevantWarnings=(recipe?.scaleWarnings??[]).filter(note=>{
+        const item=recipe?.ingredients.find(ingredient=>note.startsWith(ingredient.name+": "));
+        return !item||!isQualitativeAmount(item.amount);
+      });
       return <article className={!included[slot]?"card disabled":"card"} key={slot}>
         <div className="line">
           <span className="tag">{category}</span>
@@ -317,22 +325,23 @@ export default function MealRecommendations({
               Restore original ({recipe.scalingBase.servings})
             </button>}
           </div>
-          {recipe.scaleWarnings&&recipe.scaleWarnings.length>0&&<details className="scale-warnings">
-            <summary>Adjust {recipe.scaleWarnings.length} unscaled ingredient(s)</summary>
+          {relevantWarnings.length>0&&<details className="scale-warnings">
+            <summary>Adjust {relevantWarnings.length} unscaled ingredient(s)</summary>
             <p>Enter a specific quantity and unit here, or approve the menu and use Correct quantity in Check pantry. Seasonings marked “to taste” don't require adjustment.</p>
             {recipe.ingredients.map((item,index)=>{
-              const warning=recipe.scaleWarnings?.find(note=>note.startsWith(item.name+": "));
+              const warning=relevantWarnings.find(note=>note.startsWith(item.name+": "));
               if(!warning)return null;
               const key=slot+":"+index;
               return <div key={index} className="scale-warning-editor">
                 <label>{item.name} — {warning.slice(item.name.length+2)}
                   <input aria-label={"Correct "+item.name+" in "+recipe.name}
                     value={warningEdits[key]??item.amount}
-                    onChange={e=>setWarningEdits(prev=>({...prev,[key]:e.target.value}))}/>
+                    onChange={e=>{setWarningEdits(prev=>({...prev,[key]:e.target.value}));setCorrectionError(prev=>{const next={...prev};delete next[key];return next;});}}/>
                 </label>
                 <button className="secondary" type="button" onClick={()=>fixScaledIngredient(slot,index,warningEdits[key]??item.amount)}>
                   Apply correction
                 </button>
+                {correctionError[key]&&<small className="scale-correction-error" role="alert">{correctionError[key]}</small>}
               </div>;
             })}
           </details>}
